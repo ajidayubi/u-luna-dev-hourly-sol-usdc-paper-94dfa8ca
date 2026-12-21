@@ -36,6 +36,7 @@ BUDGET = 0.98
 PACE_BAR = 36
 PACE_FILLS = 8
 PROBE = 0.06
+SLIPPAGE_BPS = 200  # pool impact at our size is a few bps; cap bad fills
 
 closes = {}        # symbol -> list of closes seen, oldest first
 entry_bar = {}     # symbol -> seq when the position first appeared
@@ -71,7 +72,7 @@ def on_batch(state, batch):
                 or (peak_ret[symbol] >= TRAIL_ARM
                     and ret <= peak_ret[symbol] - TRAIL_GIVE)):
             orders.append({"side": "sell", "symbol": symbol,
-                           "qty": holding.qty, "max_slippage_bps": 300})
+                           "qty": holding.qty, "max_slippage_bps": SLIPPAGE_BPS})
             selling.add(symbol)
     for symbol in list(entry_bar):
         if symbol not in state.positions:
@@ -117,7 +118,7 @@ def on_batch(state, batch):
             if size > 200_000_000:  # > $200, well above min notional
                 orders.append({"side": "buy", "symbol": symbol,
                                "notional_quote_units": size,
-                               "max_slippage_bps": 300})
+                               "max_slippage_bps": SLIPPAGE_BPS})
                 invested += size
                 cash_room -= size
                 held.add(symbol)
@@ -135,7 +136,7 @@ def on_batch(state, batch):
             if size > 10_000_000:
                 orders.append({"side": "buy", "symbol": symbol,
                                "notional_quote_units": size,
-                               "max_slippage_bps": 300})
+                               "max_slippage_bps": SLIPPAGE_BPS})
                 held.add(symbol)
                 bought += 1
                 if fills_seen + bought >= PACE_FILLS + 2:
